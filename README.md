@@ -1,6 +1,7 @@
 # CaptionKit
 
 [![Security checks](https://github.com/skeilson/captionkit/actions/workflows/security.yml/badge.svg)](https://github.com/skeilson/captionkit/actions/workflows/security.yml)
+[![Mobile build](https://github.com/skeilson/captionkit/actions/workflows/mobile.yml/badge.svg)](https://github.com/skeilson/captionkit/actions/workflows/mobile.yml)
 [![CodeQL](https://github.com/skeilson/captionkit/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/skeilson/captionkit/actions/workflows/github-code-scanning/codeql)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -21,6 +22,14 @@ keys are needed once the models are downloaded.
 > Automatic captions make mistakes, especially with names, jargon, accents,
 > and overlapping speakers. Where captioning is a required accommodation,
 > use a qualified provider.
+
+**Two apps, one project:**
+
+- **CaptionKit (desktop)**, this folder: captions a whole room from one or more
+  USB microphones on a laptop.
+- **[CaptionKit Mobile](mobile/README.md)**, in `mobile/`: live captions on an
+  Android phone, built for GrapheneOS. Fully on-device, with no network
+  permission and no Google services. *(Early: phase 1.)*
 
 ## Features
 
@@ -136,7 +145,8 @@ captionkit/
 ├── config.example.yaml     copy to config.yaml
 ├── requirements.txt        pinned dependencies
 ├── pyproject.toml          Ruff and Bandit settings
-├── .github/                CI security workflow and Dependabot config
+├── .github/                CI workflows (desktop security checks, mobile build) and Dependabot config
+├── mobile/                 CaptionKit Mobile, the Android app (see mobile/README.md)
 ├── core/
 │   ├── config.py           loads config.yaml with defaults
 │   ├── devices.py          finds mics and watches for hot-plug
@@ -182,3 +192,6 @@ CaptionKit builds on:
 ## License
 
 [MIT](LICENSE) © 2026 Shane Keilson
+
+CaptionKit Mobile (`mobile/`) is licensed separately under the
+[Apache License 2.0](mobile/LICENSE), matching its speech engine, sherpa-onnx.

@@ -1,0 +1,5 @@
+# SHA-256 sums of the files scripts/fetch-native-deps.sh downloads.
+# Format: <sha256>  <file name>   (same as `sha256sum` output)
+#
+# A download with no line here prints its sum as a build warning; copy that
+# line in to pin it. A download that doesn't match its pinned sum stops the build.

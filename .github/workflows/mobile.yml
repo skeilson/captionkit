@@ -1,0 +1,97 @@
+# Builds CaptionKit Mobile (the Android app in mobile/) and runs its checks.
+# Only runs when something under mobile/ (or this file) changes.
+name: Mobile build
+
+on:
+  push:
+    branches: [main, mobile]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Wrapper validation and ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Confirms gradle-wrapper.jar is an official Gradle release, not a tampered copy.
+      - uses: gradle/actions/wrapper-validation@v4
+      - run: shellcheck mobile/scripts/*.sh
+
+  build:
+    name: Build (${{ matrix.flavor }})
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: nemotron
+            variant: NemotronDebug
+          - flavor: zipformer
+            variant: ZipformerDebug
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The native libraries and models are large; keep them between runs.
+      - uses: actions/cache@v4
+        with:
+          path: mobile/.deps-cache
+          key: deps-${{ matrix.flavor }}-${{ hashFiles('mobile/scripts/fetch-native-deps.sh') }}
+
+      - name: Fetch native libraries and speech model
+        run: ./scripts/fetch-native-deps.sh ${{ matrix.flavor }}
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon test${{ matrix.variant }}UnitTest
+
+      - name: Android lint
+        run: ./gradlew --no-daemon lint${{ matrix.variant }}
+
+      - name: Build APK
+        run: ./gradlew --no-daemon assemble${{ matrix.variant }}
+
+      - name: Check the APK requests no network access
+        run: |
+          apk=$(find app/build/outputs/apk -name '*.apk' | head -n 1)
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort | tail -n 1)
+          "$aapt2" dump permissions "$apk" | tee permissions.txt
+          if grep -q 'android.permission.INTERNET' permissions.txt; then
+            echo "::error::The APK requests INTERNET permission"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captionkit-mobile-${{ matrix.flavor }}-debug
+          path: mobile/app/build/outputs/apk/${{ matrix.flavor }}/debug/*.apk
+          retention-days: 14
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report-${{ matrix.flavor }}
+          path: mobile/app/build/reports/lint-results-*.html
+          retention-days: 14
+          if-no-files-found: ignore

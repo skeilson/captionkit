@@ -1,0 +1,12 @@
+# Gradle and Android build output
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Fetched at build time by scripts/fetch-native-deps.sh (too large for git)
+.deps-cache/
+app/src/main/jniLibs/
+app/src/*/assets/model/
