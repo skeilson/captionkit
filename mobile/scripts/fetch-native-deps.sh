@@ -64,7 +64,10 @@ verify() {
     fi
 }
 
-# Downloads a URL into the cache (once) and prints the local path.
+# Downloads a URL into the cache (once) and sets DOWNLOADED to the local path.
+# (A variable rather than printing the path, so that warnings printed while
+# verifying can't end up mixed into it.)
+DOWNLOADED=""
 download() {
     local url="$1" name dest
     name="$(basename "$url")"
@@ -75,7 +78,7 @@ download() {
         mv "$dest.part" "$dest"
     fi
     verify "$dest"
-    printf '%s\n' "$dest"
+    DOWNLOADED="$dest"
 }
 
 fetch_libs() {
@@ -89,8 +92,8 @@ fetch_libs() {
         return
     fi
 
-    local path
-    path="$(download "$RELEASES/$SHERPA_ONNX_VERSION/$archive")"
+    download "$RELEASES/$SHERPA_ONNX_VERSION/$archive"
+    local path="$DOWNLOADED"
     tmp="$(mktemp -d)"
     tar -xjf "$path" -C "$tmp"
     libdir="$(find "$tmp" -type d -name arm64-v8a | head -n 1)"
@@ -100,7 +103,9 @@ fetch_libs() {
     fi
     rm -rf "$out"
     mkdir -p "$out"
-    cp "$libdir"/*.so "$out/"
+    # The JNI library needs only ONNX Runtime; the archive's C and C++ API
+    # libraries aren't used by the app, so they're left out to save space.
+    cp "$libdir/libsherpa-onnx-jni.so" "$libdir/libonnxruntime.so" "$out/"
     echo "$archive" > "$marker"
     rm -rf "$tmp"
     log "Native libraries installed:"
@@ -122,8 +127,9 @@ fetch_model() {
         return
     fi
 
-    local path tmp
-    path="$(download "$RELEASES/asr-models/$archive")"
+    local tmp
+    download "$RELEASES/asr-models/$archive"
+    local path="$DOWNLOADED"
     tmp="$(mktemp -d)"
     tar -xjf "$path" -C "$tmp" \
         "$dir/$encoder" "$dir/$decoder" "$dir/$joiner" "$dir/tokens.txt"
